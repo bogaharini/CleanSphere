@@ -1,0 +1,49 @@
+name: cleanliness_app
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_localizations:
+    sdk: flutter
+  shared_preferences: ^2.2.2
+  google_fonts: ^6.1.0
+  lottie: ^3.3.1
+  video_player: ^2.8.1
+  google_sign_in: ^6.1.5
+  firebase_auth: ^4.17.4
+  firebase_core: ^2.27.0
+  share_plus: ^7.2.1
+  cloud_firestore: ^4.15.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  flutter_launcher_icons: ^0.13.1
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/google.jpg
+    - assets/images/
+    - assets/lottie/
+    - assets/videos/handwashing.mp4
+    - assets/videos/menstrual_hygiene.mp4
+    - assets/videos/toilet_sanitation.mp4
+    - assets/videos/safe_water.mp4
+    - assets/lottie/Cleaning the floor to destroy germs.json
+    - assets/lottie/Welcome.json
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"  # <- ✅ put your icon file here

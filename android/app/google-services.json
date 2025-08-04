@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "198563130841",
+    "project_id": "cleanliness-app",
+    "storage_bucket": "cleanliness-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:198563130841:android:2972b144e7903ece78fdc8",
+        "android_client_info": {
+          "package_name": "com.example.cleanliness_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCsvahmrR2AQIEI_HXAP-DU_q3Bi66oElw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
