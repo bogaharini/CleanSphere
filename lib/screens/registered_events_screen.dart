@@ -7,11 +7,12 @@ class RegisteredEventsScreen extends StatefulWidget {
   const RegisteredEventsScreen({super.key});
 
   @override
-  State<RegisteredEventsScreen> createState() => _RegisteredEventsScreenState();
+  State<RegisteredEventsScreen> createState() =>
+      _RegisteredEventsScreenState();
 }
 
 class _RegisteredEventsScreenState extends State<RegisteredEventsScreen> {
-  List<String> registeredEvents = [];
+  List<Map<String, dynamic>> registeredEvents = [];
   bool isLoading = true;
 
   @override
@@ -22,6 +23,7 @@ class _RegisteredEventsScreenState extends State<RegisteredEventsScreen> {
 
   Future<void> loadRegisteredEvents() async {
     final user = FirebaseAuth.instance.currentUser;
+
     if (user != null) {
       final snapshot = await FirebaseFirestore.instance
           .collection('users')
@@ -29,15 +31,26 @@ class _RegisteredEventsScreenState extends State<RegisteredEventsScreen> {
           .collection('registeredEvents')
           .get();
 
-      final eventTitles = snapshot.docs.map((doc) => doc.id).toList();
+      final events = snapshot.docs.map((doc) {
+        return {
+          'title': doc.data().containsKey('title')
+              ? doc['title']
+              : doc.id,
+          'date': doc.data().containsKey('date')
+              ? doc['date']
+              : 'No Date Available',
+        };
+      }).toList();
 
       if (!mounted) return;
+
       setState(() {
-        registeredEvents = eventTitles;
+        registeredEvents = events;
         isLoading = false;
       });
     } else {
       if (!mounted) return;
+
       setState(() {
         registeredEvents = [];
         isLoading = false;
@@ -49,7 +62,10 @@ class _RegisteredEventsScreenState extends State<RegisteredEventsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('My Registered Events', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+        title: Text(
+          'My Registered Events',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.blue[300],
       ),
       body: isLoading
@@ -59,7 +75,10 @@ class _RegisteredEventsScreenState extends State<RegisteredEventsScreen> {
                 children: [
                   const CircularProgressIndicator(),
                   const SizedBox(height: 16),
-                  Text("Loading your registered events...", style: GoogleFonts.poppins()),
+                  Text(
+                    "Loading your registered events...",
+                    style: GoogleFonts.poppins(),
+                  ),
                 ],
               ),
             )
@@ -76,8 +95,20 @@ class _RegisteredEventsScreenState extends State<RegisteredEventsScreen> {
                   itemBuilder: (context, index) {
                     return Card(
                       margin: const EdgeInsets.symmetric(vertical: 8),
+                      elevation: 4,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: ListTile(
-                        title: Text(registeredEvents[index], style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+                        title: Text(
+                          registeredEvents[index]['title'],
+                          style: GoogleFonts.poppins(
+                              fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          "📅 Date: ${registeredEvents[index]['date']}",
+                          style: GoogleFonts.poppins(),
+                        ),
                       ),
                     );
                   },

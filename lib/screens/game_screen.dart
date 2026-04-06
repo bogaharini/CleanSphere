@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:math';
+import '../services/points_service.dart';
 
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key});
@@ -30,37 +31,85 @@ class _GameScreenState extends State<GameScreen> {
     {"name": "Vegetable Scraps", "type": "organic"},
     {"name": "Coffee Grounds", "type": "organic"},
     {"name": "Flower Petals", "type": "organic"},
-    {"name": "Rice Leftovers", "type": "organic"}
+    {"name": "Rice Leftovers", "type": "organic"},
   ];
 
-  late Map<String, String> currentItem;
+  Map<String, String>? currentItem;
+
   int score = 0;
   int rounds = 0;
 
   @override
   void initState() {
     super.initState();
-    nextItem();
+    generateNewItem();
   }
 
-  void nextItem() {
-    if (rounds >= 5) {
-      showResult();
-      return;
-    }
+  // ✅ Generate new question (no repeat)
+  void generateNewItem() {
+    Map<String, String> newItem;
+
+    do {
+      newItem = items[Random().nextInt(items.length)];
+    } while (currentItem != null && newItem == currentItem);
+
     setState(() {
-      currentItem = items[Random().nextInt(items.length)];
-      rounds++;
+      currentItem = newItem;
     });
   }
 
-  void checkAnswer(String selectedType) {
-    if (currentItem["type"] == selectedType) {
+  // ✅ Center popup
+  void showCenterMessage(String message, bool isCorrect) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        backgroundColor: isCorrect ? Colors.green[100] : Colors.red[100],
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        content: Text(
+          message,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+
+    Future.delayed(const Duration(seconds: 1), () {
+      Navigator.of(context).pop();
+      nextQuestion();
+    });
+  }
+
+  Future<void> checkAnswer(String selectedType) async {
+    if (currentItem?["type"] == selectedType) {
       setState(() {
         score++;
       });
+
+      // ✅ Add 1 point to Firestore
+      await PointsService.addPoints(1);
+
+      showCenterMessage("Correct! +1 Point 🎉", true);
+    } else {
+      showCenterMessage("Wrong Answer ❌", false);
     }
-    nextItem();
+  }
+
+  void nextQuestion() {
+    if (rounds >= 4) {
+      showResult();
+      return;
+    }
+
+    setState(() {
+      rounds++;
+      generateNewItem();
+    });
   }
 
   void showResult() {
@@ -68,15 +117,21 @@ class _GameScreenState extends State<GameScreen> {
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(
-        title: Text("Game Over!", style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
-        content: Text("Your Score: $score / 5", style: GoogleFonts.poppins()),
+        title: Text(
+          "Game Over!",
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          "Your Score: $score / 5",
+          style: GoogleFonts.poppins(),
+        ),
         actions: [
           TextButton(
             onPressed: () {
               setState(() {
                 score = 0;
                 rounds = 0;
-                nextItem();
+                generateNewItem();
               });
               Navigator.of(context).pop();
             },
@@ -98,45 +153,60 @@ class _GameScreenState extends State<GameScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Trash Sorting Game", style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+        title: Text(
+          "Trash Sorting Game",
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.blue[300],
       ),
-      body: rounds > 5
-          ? const Center(child: Text("Game Over!"))
-          : Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text("Score: $score", style: GoogleFonts.poppins(fontSize: 22)),
-                const SizedBox(height: 30),
-                Text(
-                  "Where should this go?",
-                  style: GoogleFonts.poppins(fontSize: 18),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  currentItem["name"]!,
-                  style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 40),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: () => checkAnswer("organic"),
-                      icon: const Icon(Icons.eco),
-                      label: const Text("Organic"),
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+      body: Center(
+        child: currentItem == null
+            ? const CircularProgressIndicator()
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    "Score: $score",
+                    style: GoogleFonts.poppins(fontSize: 22),
+                  ),
+                  const SizedBox(height: 30),
+                  Text(
+                    "Where should this go?",
+                    style: GoogleFonts.poppins(fontSize: 18),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    currentItem!["name"]!,
+                    style: GoogleFonts.poppins(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
                     ),
-                    ElevatedButton.icon(
-                      onPressed: () => checkAnswer("recyclable"),
-                      icon: const Icon(Icons.recycling),
-                      label: const Text("Recyclable"),
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                  const SizedBox(height: 40),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () => checkAnswer("organic"),
+                        icon: const Icon(Icons.eco),
+                        label: const Text("Organic"),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                        ),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: () => checkAnswer("recyclable"),
+                        icon: const Icon(Icons.recycling),
+                        label: const Text("Recyclable"),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.orange,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }
